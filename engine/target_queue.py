@@ -13,6 +13,8 @@ def parser(commands):
     p = commands.add_parser("targets",help="Find pinned dependency comparisons. See guide targets.")
     p.add_argument("ident")
     p.add_argument("--label")
+    p.add_argument("--module",help="Select qualified names from this exact loaded module")
+    p.add_argument("--matrix-only",action="store_true",help="Run full audits for explicit roots and focus names only")
     p.add_argument("--peers",nargs="+")
     p.add_argument("--focus",nargs="+")
     p.add_argument("--verify-focus",action="store_true",help="Audit the focus names through imports for every root")
@@ -137,6 +139,8 @@ def run(path,command,args):
     if command=="targets":
         actor = args.pop("claim",None)
         if actor is not None:
+            if args.get("matrix_only"):
+                raise ValueError("Use --claim for discovery tasks only")
             _required(actor,100,"actor")
         with closing(Engine(path,readonly=True)) as reader:
             report = plan(reader,**args)

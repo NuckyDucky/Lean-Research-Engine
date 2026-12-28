@@ -21,7 +21,7 @@ Run from the repository root. In PowerShell you can also use `./research.ps1 gui
 
 ## Try a dependency review in two projects
 
-Version 0.7.0 can suggest small reviews from the overlap between proofs. Run this disposable example without Lean or an existing database.
+Version 0.7.1 can suggest small reviews from the overlap between proofs. Run this disposable example without Lean or an existing database.
 
 ```sh
 python -B -m examples.target_demo

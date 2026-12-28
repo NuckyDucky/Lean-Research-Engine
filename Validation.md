@@ -1,4 +1,8 @@
-# Validation for 0.7.0
+# Validation for 0.7.1
+
+The 165 offline tests passed on Windows. New cases cover module-qualified and caller-relative lookup, compact supplier samples, the matrix without discovery, and explanations for unknown edges. A separate occurrence can suggest a follow-up without assigning evidence to the current edge. The disposable installer, eleven-tool MCP handshake and two-snapshot hardlink recovery checks also passed.
+
+## Validation for 0.7.0
 
 ## Reproduce the small tests
 

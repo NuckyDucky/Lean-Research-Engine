@@ -42,6 +42,68 @@ def _select(engine, ident, label):
     return _pin(rows[0])
 
 
+def scoped_get(engine, ident, label=None, module=None, caller=None):
+    """Bind a qualified supplier using a specific current publication."""
+    from .convenience import _Pinned
+    if not isinstance(ident,str) or not ident.strip() or len(ident)>12000:
+        raise ValueError("Pass a qualified declaration name with module or caller")
+    name_index._reader(engine.db)
+    if module is not None and not module.strip():
+        raise ValueError("Expected a nonempty module")
+    sql = _ROWS+" AND d.name=?"
+    params = [ident.strip()]
+    if caller is not None:
+        parent = _select(engine,caller,label)
+        sql += " AND p.label=? AND p.revision=? AND n.grp IS ?"
+        params.extend([parent["label"],parent["revision"],parent["group"]])
+    elif label is not None:
+        sql += " AND p.label=?"
+        params.append(label)
+    if module is not None:
+        sql += " AND n.module=?"
+        params.append(module.strip())
+    rows = engine.db.execute(sql+" LIMIT 2",params).fetchall()
+    if len(rows)!=1:
+        raise ValueError("Expected one active loaded declaration in this scope. "
+                         "Use names or history with appendix=true to check labels, modules and groups.")
+    return _Pinned(rows[0]["id"],rows[0]["label"])
+
+
+def enrich_compact(db, result):
+    """Include a short sample from the very same loaded module, without crossing groups."""
+    if result.get("status")!="loaded" or not db.execute(
+            "SELECT 1 FROM sqlite_schema WHERE name='name_publication'").fetchone():
+        return result
+    rows = db.execute(_ROWS+" AND d.id=? AND p.label=? AND p.revision=? LIMIT 2",
+                      (result["id"],result["label"],result["rev"])).fetchall()
+    if len(rows)!=1:
+        return result
+    row = rows[0]
+    result["ref"] = name_index._ref(row)
+    deps,types = db.execute("""SELECT json_extract(extra,'$.dependencies'),
+        json_extract(extra,'$.type_dependencies') FROM decl WHERE id=?""",(row["id"],)).fetchone()
+    deps,types = json.loads(deps or "null"),json.loads(types or "null")
+    if not isinstance(deps,list) or not all(type(n)==str for n in deps):
+        return result
+    typed = (set(types) if isinstance(types,list) and all(type(n)==str for n in types)
+             and set(types)<=set(deps) else None)
+    ns = row["name"].split(".")[0]+"."
+    names = sorted(set(deps),key=lambda n:(not n.startswith(ns),n))[:160]
+    if not names:
+        return result
+    sql = """SELECT id,name,kind FROM decl INDEXED BY byname
+             WHERE body=? AND status='loaded' AND name IN ("""+",".join("?" for _ in names)+")"
+    sample = []
+    for ident,name,kind in db.execute(sql,(row["body"],*names)):
+        if len(name)>200:
+            continue
+        role = "unknown" if typed is None else "type" if name in typed else "value_only"
+        sample.append((role=="type",kind not in _KINDS,name,ident,role))
+    result["same_module_sample"] = [dict(name=n,id=d,edge=edge)
+                                    for _,_,n,d,edge in sorted(sample)[:3]]
+    return result
+
+
 def _peers(db, root):
     if not root["type_shape"]:
         return [],False
@@ -219,7 +281,39 @@ def _trace(graphs, name, hits, explicit):
                 inspect=[dict(tool="history",arguments=dict(ident=name,appendix=True,links=True,limit=4))],
                 checks=[dict(tool="audit",arguments=dict(ident=r,scope="full",require=[name],max_nodes=400000,depth=512)) for r in identity])
 
-def _audit_focus(engine, graphs, focus):
+def _edge_note(db,root,parent,target,owner):
+    """Explain missing evidence without inferring a role from a different pin."""
+    name = parent["parent"]
+    rows = db.execute(_ROWS+""" AND d.name=? AND s.label=? AND s.rev=? AND n.grp IS ? LIMIT 2""",
+                      (name,root["label"],root["revision"],root["group"])).fetchall()
+    if not rows:
+        why = "No parent export in this pinned group. Its type edges are unavailable here."
+    elif len(rows)>1:
+        why = "The pinned group has multiple records for this parent."
+    elif owner and owner!=rows[0]["module"]:
+        why = "Graph ownership and the local module disagree."
+    else:
+        kind = db.execute("SELECT json_type(extra,'$.type_dependencies') FROM decl WHERE id=?",
+                          (rows[0]["id"],)).fetchone()[0]
+        why = ("The parent export lacks a type-edge list." if kind!="array" else
+               "The local type partition could not be matched to this graph edge.")
+    # Cross-project evidence can guide the next lookup. It cannot classify
+    # this edge without checking that the environments agree.
+    sql = _ROWS+""" AND d.name=? AND p.toolchain IS ? AND (s.label<>? OR n.grp IS NOT ?)
+                    AND json_type(d.extra,'$.type_dependencies')='array'
+                    AND EXISTS(SELECT 1 FROM json_each(d.extra,'$.dependencies') WHERE value=?)
+                    ORDER BY p.label,n.module,d.id LIMIT 1"""
+    other = db.execute(sql,(name,root["toolchain"],root["label"],root["group"],target)).fetchone()
+    info = dict(reason=why)
+    if other:
+        info["other_pin_lead"] = name_index._ref(other)
+        info["reason"] += " Check the separate occurrence before transferring any evidence."
+    else:
+        info["reason"] += " No alternate active export with type metadata and this edge was found on the same toolchain."
+    return info
+
+
+def _audit_focus(engine, graphs, focus, *, summary=False):
     """One full dependency audit per selected root, with a compact matrix of observations."""
     matrix = []
     for g in graphs:
@@ -252,11 +346,17 @@ def _audit_focus(engine, graphs, focus):
                                resolution=rec.get("resolution"),incoming_count=rec.get("incoming_count"),
                                incoming=[dict(parent=p["parent"],edge=p.get("edge","unknown"),
                                               owner=p.get("owner")) for p in parents[:5]],
-                               partial=bool(len(parents)>5 or rec.get("output_truncated") or
+                               partial=bool((path and not rec) or len(parents)>5 or rec.get("output_truncated") or
                                             rec.get("traversal_truncated")))
+            for parent in cells[name]["incoming"]:
+                if parent["edge"]=="unknown":
+                    parent.update(_edge_note(engine.db,root,parent,name,parent["owner"]))
         matrix.append(dict(root=root["ref"],complete=complete,error=audit.get("error"),
                            missing_count=audit.get("missing_count"),truncated=audit.get("truncated"),
                            graph_sha256=audit.get("graph_sha256"),targets=cells))
+        if summary:
+            matrix[-1]["audit"] = {key:audit.get(key) for key in (
+                "reached","graph_axioms","graph_axiom_policy","axiom_policy","replayed","flags")}
     return matrix
 
 
@@ -374,7 +474,43 @@ def _list(values, key, size):
     return list(dict.fromkeys(v.strip() for v in values))
 
 
-def plan(engine, ident, label=None, peers=None, focus=None, depth=10, max_nodes=2048, limit=5, verify_focus=False):
+def _root(engine, ident, label, module):
+    if module is not None:
+        plain = isinstance(ident,str) and not ident.isdecimal() and not ident.startswith(
+            ("leanref-","chosen:","dated:"))
+        if plain:
+            ident = scoped_get(engine,ident,label=label,module=module)
+            label = ident.label
+    selected = _select(engine,ident,label)
+    if module is not None and selected["module"]!=module:
+        raise ValueError("Selected reference belongs to a different module")
+    return selected
+
+
+def _matrix(engine, roots, focus):
+    """Audit only the requested rows. Skip discovery, local walks and queue state."""
+    rows = _audit_focus(engine,[dict(root=r,paths={}) for r in roots],focus,summary=True)
+    pins = []
+    for r,entry in zip(roots,rows):
+        pin = {k:r[k] for k in ("label","revision","toolchain","group")}
+        pin["graph_sha256"] = entry.pop("graph_sha256")
+        if pin not in pins:
+            pins.append(pin)
+        entry.update(name=r["name"],id=r["id"],module=r["module"],line=r["line"],pin=pins.index(pin))
+        for cell in entry["targets"].values():
+            del cell["local"]
+            for k in ("owner","resolution"):
+                if cell[k] is None:
+                    del cell[k]
+        if entry["error"] is None:
+            del entry["error"]
+    return dict(pins=pins,focus_matrix=rows,
+                note="Each row's pin indexes pins from zero. Full graph evidence only. "
+                     "Audit counts exclude the root. Check partial for unavailable or omitted parents.")
+
+
+def plan(engine, ident, label=None, peers=None, focus=None, depth=10, max_nodes=2048, limit=5,
+         verify_focus=False, matrix_only=False, module=None):
     from .name_log import _transaction
     from .target_queue import states
     for value,maximum,key in ((depth,20,"depth"),(max_nodes,4096,"max_nodes"),(limit,20,"limit")):
@@ -382,14 +518,16 @@ def plan(engine, ident, label=None, peers=None, focus=None, depth=10, max_nodes=
             raise ValueError(f"Use {key} in 1..{maximum}")
     peers = _list(peers,"peers",4)
     focus = _list(focus,"focus",12)
+    if type(matrix_only)!=bool or (matrix_only and not focus):
+        raise ValueError("Use matrix_only with at least one explicit focus name")
     if type(verify_focus)!=bool or (verify_focus and not focus):
         raise ValueError("Use verify_focus with at least one explicit focus name")
     db = engine.db
     with _transaction(db):
         name_index._reader(db)
-        root = _select(engine,ident,label)
-        if peers:
-            others = [_select(engine,p,None if p.startswith(("leanref-","chosen:","dated:")) else label)
+        root = _root(engine,ident,label,module)
+        if peers or matrix_only:
+            others = [_root(engine,p,None if p.startswith(("leanref-","chosen:","dated:")) else label,module)
                       for p in peers]
             peer_limit = False
         else:
@@ -397,6 +535,8 @@ def plan(engine, ident, label=None, peers=None, focus=None, depth=10, max_nodes=
         roots = {r["ref"]:r for r in [root,*others]}
         if any(r["toolchain"]!=root["toolchain"] for r in roots.values()):
             raise ValueError("Select peers from the same Lean toolchain")
+        if matrix_only:
+            return _matrix(engine,list(roots.values()),focus)
         cache = {}
         graphs = [_expand(db,r,set(focus),depth,max_nodes,cache) for r in roots.values()]
         matrix = _audit_focus(engine,graphs,focus) if verify_focus else []

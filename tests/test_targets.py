@@ -196,12 +196,102 @@ class Assignments(unittest.TestCase):
             finally:
                 restored.close()
 
+    def test_smart_get_and_caller_scope(self):
+        self.put([row("A.input","Unrelated",mod="Other")],"b","other")
+        get = lambda **p: dispatch(self.e,"get",dict(p,compact=True))
+        a = get(ident="A.top",module="Demo")
+        roles = {n["name"]:n["edge"] for n in a["same_module_sample"]}
+        self.assertEqual(roles,{"A.step":"value_only","Shared":"value_only","SharedType":"type"})
+        self.assertTrue(a["ref"].startswith("leanref-"))
+        supplier = get(ident="A.input",caller=a["ref"])
+        self.assertEqual((supplier["label"],supplier["statement"]),("demo","Left"))
+        self.assertEqual(get(ident="A.input",module="Other")["statement"],"Unrelated")
+        with self.assertRaises(ValueError):
+            get(ident="A.input",module="Other",caller=a["ref"])
+        with self.assertRaises(ValueError):
+            get(ident="A.input",caller=a["ref"],label="other")
+        with self.assertRaisesRegex(ValueError,"1..100"):
+            dispatch(self.e,"search",dict(query="test",limit=500))
+        self.put(sample(),"c")
+        with self.assertRaises(ValueError):
+            get(ident="A.input",caller=a["ref"])
+
+    def test_smart_get_never_guesses_missing_type_roles(self):
+        rows = sample()
+        rows[0].pop("type_dependencies")
+        self.put(rows,"d")
+        result = dispatch(self.e,"get",dict(ident="A.top",compact=True))
+        self.assertEqual({e["edge"] for e in result["same_module_sample"]},{"unknown"})
+
+    def test_matrix_only_matches_full_audits_without_discovery(self):
+        self.put(sample()+[row("External","ExternalType")],"b")
+        params = dict(ident="A.top",peers=["B.top"],module="Demo",focus=["External","Missing"])
+        expanded = dispatch(self.e,"history",dict(params,targets=True,verify_focus=True))
+        with patch("engine.targets._expand",side_effect=AssertionError("Unexpected discovery")):
+            matrix = dispatch(self.e,"history",dict(params,matrix_only=True))
+            alone = dispatch(self.e,"history",dict(params,peers=[],matrix_only=True))
+        self.assertNotIn("tasks",matrix)
+        self.assertEqual(len(matrix["pins"]),1)
+        self.assertEqual(len(alone["focus_matrix"]),1)
+        self.assertEqual(len(matrix["focus_matrix"]),2)
+        for item,ref in zip(matrix["focus_matrix"],expanded["focus_matrix"]):
+            self.assertEqual(item["root"],ref["root"])
+            self.assertTrue(item["complete"])
+            self.assertEqual(item["pin"],0)
+            audit = dispatch(self.e,"audit",dict(ident=item["root"],scope="full",require=params["focus"]))
+            self.assertIn("reached",item["audit"])
+            self.assertIn("graph_axioms",item["audit"])
+            self.assertIn("replayed",item["audit"])
+            for key,value in item["audit"].items():
+                self.assertEqual(value,audit.get(key))
+            for name,c in item["targets"].items():
+                self.assertNotIn("local",c)
+                self.assertEqual(c,{k:ref["targets"][name][k] for k in c})
+        with self.assertRaises(ValueError):
+            plan(self.e,"A.top",matrix_only=True)
+        with self.assertRaises(ValueError):
+            plan(self.e,"A.top",module="Wrong")
+        with self.assertRaises(ValueError):
+            queue.run(self.path,"targets",dict(params,matrix_only=True,claim="reviewer"))
+
+    def test_unknown_parent_explanation_keeps_alternates_untrusted(self):
+        from engine.targets import _edge_note
+        rows = sample()
+        rows[0].pop("type_dependencies")
+        self.put(rows,"e")
+        def get_parent():
+            root = self.preview()["roots"][0]
+            return _edge_note(self.e.db,root,{"parent":"A.top"},"Shared","Demo")
+        parent = get_parent()
+        self.assertIn("lacks a type-edge list",parent["reason"])
+        self.assertNotIn("other_pin_lead",parent)
+        self.put(sample(),"f","other","wrong-toolchain")
+        self.assertNotIn("other_pin_lead",get_parent())
+        self.put(sample(),"g","other")
+        parent = get_parent()
+        other = {"parent":"A.top","owner":"Demo","edge":"unknown"}
+        fake = dict(graph_complete=True,missing_count=0,truncated=False,
+                    required_paths={"Shared":["A.top","Shared"]},
+                    target_paths={"targets":{"Shared":{"incoming":[other]}}})
+        with patch.object(self.e,"audit",return_value=fake):
+            result = self.preview(matrix_only=True,focus=["Shared"])
+        annotated = result["focus_matrix"][0]["targets"]["Shared"]["incoming"][0]
+        self.assertEqual(annotated["edge"],"unknown")
+        self.assertEqual(annotated["other_pin_lead"],parent["other_pin_lead"])
+        alternate = dispatch(self.e,"get",dict(ident=parent["other_pin_lead"],compact=True))
+        self.assertEqual(alternate["label"],"other")
+        evidence = _edge_note(self.e.db,self.preview()["roots"][0],
+                              {"parent":"Unrecorded"},"Shared","Foreign")
+        self.assertIn("No parent export",evidence["reason"])
+
     def test_cli(self):
         def run(*args):
             return json.loads(subprocess.check_output(
                 [sys.executable,"-B","-m","engine","--db",str(self.path),*args],
                 cwd=Path(__file__).resolve().parents[1],timeout=20))
         self.assertEqual(run("targets","A.top","--label","demo"),self.preview())
+        out = run("targets","A.top","--module","Demo","--matrix-only","--focus","Shared")
+        self.assertEqual(out["focus_matrix"][0]["targets"]["Shared"]["state"],"observed")
         c = run("targets","A.top","--claim","reader")["assignment"]
         run("target-note",c["task"],"done","--lease",str(c["lease"]),"--actor","reader",
             "--reason","Found a different assumption")

@@ -21,6 +21,24 @@ The existing MCP tool `history` supports the same read-only plan.
 
 Omit peers for automatic matches. The planner searches active publications on the same recorded toolchain for different theorem names with the same exported type shape. It prefers the same import group, then the same label. It samples 64 rows and takes up to four distinct names. Use exact peer references for other labels or duplicate spellings. Multiple occurrences with one spelling can have different meanings. A shape match offers a question to investigate. Establishing applicability still requires checking the binders, hypotheses, normalization and imports.
 
+## Answer a specific dependency question
+
+For a short report with no task proposals, give one to five exact roots and up to twelve focus names. The CLI and MCP both run a full audit on each selected root. The `--module` selector applies to each explicit name. Use exact references without a module filter for mixed-module work.
+
+```sh
+python -B -m engine get Example.first --module Example --compact
+python -B -m engine get Example.helper --caller REF --compact
+python -B -m engine targets Example.first --module Example --peers Example.second --focus Example.input --matrix-only
+```
+
+```json
+{"name":"history","arguments":{"matrix_only":true,"ident":"Example.first","module":"Example","peers":["Example.second"],"focus":["Example.input"]}}
+```
+
+`matrix_only` implies full focus verification and skips the local discovery walk. It never claims work. Look up each row's zero-based `pin` in `pins`. The row includes its reference, path evidence, coverage, count of reachable names excluding the root, reported graph axioms, policy results, replay state and flags. A null replay state means the backend did not report one. Inspect `partial` before treating a parent list as complete. An unknown edge includes the reason where possible. An `other_pin_lead` points to another occurrence for investigation. It never fills in a missing edge classification on the current pin.
+
+A compact `get` includes the current reference and a sample of up to three same-module dependencies where available. Use the returned reference as `caller` to look up another exact name in the same active publication and import group. This scopes a lookup and does not establish a dependency. Run an audit for that. Older clients may need a new MCP session for the updated schemas.
+
 ## Read a packet
 
 * `compare_suppliers` pairs equal-shape subgoals with different value-only dependency sets. Read both statements first, then the first pinned supplier from each side using `inspect`. Check the comparison with `check`. Each side lists at most five supplier names, with available references under `pinned`. Counts include the remaining names.

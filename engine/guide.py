@@ -10,6 +10,7 @@ OTHER = 'Demo.second'
 
 PAGES = {
     'targets': [
+        'For exact comparisons use targets NAME --module MODULE --peers OTHER --focus SUPPLIER --matrix-only. With MCP use history, ident=NAME and matrix_only=true. It audits just the requested roots and includes graph counts, axiom policies and replay status.',
         'Choose a current leanref in names. Run ./research.ps1 targets REF or history with targets=true. Give up to four peers or let matching type shapes suggest comparisons.',
         'Add focus with exact names to inspect particular intersections. Use verify_focus=true for a full audit per root through imports. Read the witnesses and inspect each pinned supplier. Unknowns and budget limits stay open.',
         'For one local assignment run targets REF --claim AGENT. Use the returned task and lease with target-note TASK done --actor AGENT --lease NUMBER --reason FINDING. Use release to return it or blocked to defer it. See Targets.md.',
@@ -38,7 +39,7 @@ PAGES = {
         'Keep proof sources, external libraries and matching toolchains separately. A restored index preserves evidence and does not replay proofs.',
     ],
     'start': [
-        'See guide targets for short agent assignments comparing proof dependencies.',
+        'Use get with compact=true and module for one loaded result and sample dependencies. Use caller=REF to disambiguate a supplier. For dependency comparisons use history with matrix_only=true, module, ident, peers and focus. See guide targets.',
         'See guide names for the theorem appendix and guide share for collaborative reviews.',
         'Index a Lean directory with python -m engine index ./Example --label local.',
         'Run stats to inspect labels, toolchains, proof profiles and revisions.',
