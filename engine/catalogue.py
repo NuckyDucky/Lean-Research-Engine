@@ -80,6 +80,17 @@ def generation(data, extras=()):
         states = con.execute("SELECT key,value FROM state WHERE key GLOB 'project-pin:*' "
                              "OR key GLOB 'direct-graph:*' OR key GLOB 'proof-links:*' "
                              "OR key GLOB 'computed-axioms:*' ORDER BY key").fetchall()
+        if con.execute("SELECT 1 FROM sqlite_schema WHERE name='name_publication'").fetchone():
+            states.append(con.execute("SELECT 'names',count(*),max(id) FROM name_publication").fetchone())
+        if con.execute("SELECT 1 FROM sqlite_schema WHERE name='name_head'").fetchone():
+            states.extend(con.execute("SELECT name,seq,hash FROM name_head ORDER BY name"))
+        for table in ("shared_item","shared_assignment","shared_feedback","target_event"):
+            if con.execute("SELECT 1 FROM sqlite_schema WHERE name=?", (table,)).fetchone():
+                if table=="shared_item":
+                    states.extend(con.execute("""SELECT id,created,accepted,withdrawn,pruned,expires
+                        FROM shared_item ORDER BY id"""))
+                else:
+                    states.append((table, *con.execute("SELECT count(*),max(id) FROM "+table).fetchone()))
     paths = [data / "projects/roots.json", *sorted(data.glob("*.json")), *map(Path, extras)]
     for other in sorted(data.glob("*.db")):
         if other.name != "research.db":
@@ -108,7 +119,7 @@ def ignored(parent, name):
         return True
     if parent == "lean-cache" and name.startswith("lean-") and "." not in name:
         return True
-    if not parent and name in {CONTROL, "bench", "build", "wheels", "wheel-long-path",
+    if not parent and name in {CONTROL, "collaboration", "bench", "build", "wheels", "wheel-long-path",
                                "lean_research_engine.egg-info", "isolated", "codex-schema"}:
         return True
     if parent in {"projects", "live27", "projects/graphs"} and name in {

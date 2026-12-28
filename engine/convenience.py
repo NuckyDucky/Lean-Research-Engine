@@ -19,6 +19,9 @@ def _resolve(engine, ref, label, key):
         ref = ref.strip()
         if not ref or len(ref) > 12000:
             raise ValueError("Expected an ID or declaration name")
+        if ref.startswith(("leanref-", "chosen:", "dated:")):
+            from .names import pin
+            return _Pinned(*pin(engine.db, ref, label))
         if re.fullmatch(r"[+-]?[0-9]+", ref):
             ref = int(ref)
     if isinstance(ref, int):
@@ -46,7 +49,7 @@ def _resolve(engine, ref, label, key):
         options = ", ".join(f"{name} (ID {i}, {snap})" for i,name,snap in rows[:6])
         flag = "--right-label (right_label)" if key=="right" else "--label (label)"
         hint = "Use a fully qualified name or a numeric ID" if label else f"Use {flag} or a numeric ID"
-        raise ValueError(f"Ambiguous {key} {ref!r}. {hint}. Matches include {options}")
+        raise ValueError(f"Ambiguous {key} {ref!r}. {hint}. Use history with appendix=true to compare dated entries. Matches include {options}")
     ident, _, snap = rows[0]
     return _Pinned(ident, snap)
 

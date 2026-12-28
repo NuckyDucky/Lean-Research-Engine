@@ -1,4 +1,4 @@
-"""Approximate Lean source adapter.
+"""Approximate source adapter, extending prior_index.py and Proofs/lean_index.py.
 No Lean evaluation. Regexes only ever produce discovery evidence.
 """
 import re
@@ -45,7 +45,8 @@ def mask(t):
         pieces.append(re.sub(r'[^\n]',' ',t[m.start():pos]))
     return ''.join(pieces)+t[pos:],docs
 
-def parse(data):
+def parse(data,*,fingerprint=True):
+    """Recheck file-local evidence even when the caller caches lexical work."""
     text=data.decode('utf-8-sig')
     s,docs=mask(text)
     heads=list(HEAD.finditer(s))
@@ -90,5 +91,5 @@ def parse(data):
         extra={'holes':sorted(set(re.findall(r'\b(?:sorry|admit)\b',rest))),
                'patterns':re.findall(r'\b(?:exact|refine|apply|rw|simp|simpa|have|obtain|convert|calc|linarith|ring)\b[^\n]{0,96}',proof)[:6],
                'preview_cut':length>12000}
-        records.append((line,kind,name,sig,doc,shape(sig) if sig else None,'source',extra))
+        records.append((line,kind,name,sig,doc,shape(sig) if fingerprint and sig else None,'source',extra))
     return imports,records

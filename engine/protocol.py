@@ -9,7 +9,7 @@ FILTERS=dict(label='string',branch='string',toolchain='string',kind='string',sta
              axioms='strings',depends='string',hypothesis='string',conclusion='string',exact='boolean',
              symbol='string',path='string',mode='string',rank='string',related_to='string')
 TOOLS={
-    'stats':('List indexed snapshots and configured proof profiles. Pass guide="start" alone for workflows or guide="tools" for the API.',dict(guide='string'),[]),
+    'stats':('For shared work use share=find|show|thread|inbox|audit and query. List indexed snapshots and configured proof profiles. Pass guide="start" alone for workflows or guide="tools" for the API.',dict(guide='string',share='string',query='string',project='string',limit='integer',offset='integer',include_code='boolean',code_offset='integer',require='strings',forbid='strings'),[]),
     'search':('Rank names, symbols, prose or statements with dependency links. Use mode=type for formulas. Give label and related_to to focus results, or mode=related with a qualified name and label to explore its proof links.',
               dict(query='string',limit='integer',**FILTERS),['query']),
     'context':('Bound compact JSON by budget bytes or tokens (o200k_base). Both bounds apply if given.',
@@ -20,11 +20,11 @@ TOOLS={
                    dict(ident='reference',label='string',limit='integer'),['ident']),
     'tree':('Search Lean trees or subtrees. A bare name expands to ["const",name,"_"]. Alias c means const. _ matches anything, ?x is a shared variable.',
             dict(pattern='pattern',sub='boolean',limit='integer',label='string'),['pattern']),
-    'compare':('Compare premises and dependencies. label selects the left and defaults a named right to the same snapshot. Set right_label for a different snapshot.',
-               dict(left='reference',right='reference',label='string',right_label='string',limit='integer',max_nodes='integer',depth='integer'),['left','right']),
-    'history':('Find copies, same names and possible renames. label selects the base, against selects the destination.',
-               dict(ident='reference',label='string',against='string',limit='integer'),['ident']),
-    'audit':('Use scope=full with require or forbid. Inspect graph_complete and missing_count. module_prefix counts owner modules. With suppliers, simulate retaining theorem types on a complete extracted closure.',
+    'compare':('Compare premises and dependencies. label selects the left and defaults a named right to the same snapshot. Set right_label for a different snapshot. Use module_prefix for owner changes and paths.',
+               dict(left='reference',right='reference',label='string',right_label='string',module_prefix='string',limit='integer',max_nodes='integer',depth='integer'),['left','right']),
+    'history':('Set targets=true to suggest bounded dependency reviews. See guide targets. Find copies and possible renames. Set appendix=true with an exact name to compare dated entries and review decisions, * for collisions or ? for proposals. Add links=true to find direct users and alternate type matches across projects. Pass ident=leanref and joint=[other leanrefs] to check selected module collisions.',
+               dict(ident='reference',label='string',against='string',limit='integer',offset='integer',appendix='boolean',links='boolean',joint='strings',targets='boolean',peers='strings',focus='strings',verify_focus='boolean',depth='integer',max_nodes='integer'),['ident']),
+    'audit':('Use scope=full with require or forbid. Inspect target_paths, graph_complete and missing_count. module_prefix counts owner modules. With suppliers, simulate retaining theorem types on a complete extracted closure.',
              dict(ident='reference',label='string',scope='string',module_prefix='string',suppliers='strings',consumer='boolean',require='strings',allow='strings',forbid='strings',max_nodes='integer',depth='integer',
                   limit='integer',details='boolean'),['ident']),
     'gap':('Propose routes to target. Supply candidate names. Set check to run trusted Lean.',
@@ -66,6 +66,8 @@ def dispatch(engine,name,params):
     # Discovery must never request a scan, wake a monitor or start a transaction.
     if name=='stats' and isinstance(params,dict) and 'guide' in params:
         return guide.request(params)
+    if name=='history' and isinstance(params,dict) and 'targets' in params:
+        return _dispatch(engine,name,params)
     # Keep the binding, profile, graph and all lookups on the same snapshot.
     if getattr(engine,'readonly',False) and not engine.db.in_transaction:
         engine.db.execute('BEGIN')
@@ -89,8 +91,34 @@ def _dispatch(engine,name,params):
             raise ValueError(f'Expected {t} for {key}')
         if t=='strings' and (len(v)>100 or not all(isinstance(x,str) for x in v)):
             raise ValueError(f'Expected up to 100 strings for {key}')
-        if t=='integer' and not (0 if key=='offset' else 1)<=v<=dict(limit=100,max_nodes=400000,depth=1000,budget=100000).get(key,2**63-1):
+        if t=='integer' and not (0 if key in ('offset','code_offset') else 1)<=v<=dict(limit=100,max_nodes=400000,depth=1000,budget=100000).get(key,2**63-1):
             raise ValueError('Argument outside range: '+key)
+    if name=='stats':
+        if 'share' in params:
+            from .share_cli import mcp
+            return mcp(engine,**params)
+        if set(params).intersection(('query','include_code','code_offset','require','forbid')):
+            raise ValueError('Use these flags with share. See guide share.')
+    if name=='history':
+        params = dict(params)
+        if params.pop('targets',False):
+            if params.keys()-{'ident','label','peers','focus','limit','depth','max_nodes','verify_focus'}:
+                raise ValueError('Use targets separately from appendix and history options')
+            from .targets import plan
+            return plan(engine,**params)
+        if params.keys() & {'peers','focus','depth','max_nodes','verify_focus'}:
+            raise ValueError('Use dependency review options with targets=true')
+        if params.pop('appendix', False):
+            if 'label' in params or 'against' in params:
+                raise ValueError('The appendix covers all publications. Omit label and against.')
+            from .names import appendix
+            return appendix(engine.db, **params)
+        if 'joint' in params:
+            raise ValueError('Use joint with appendix=true')
+        if 'links' in params:
+            raise ValueError('Use links with appendix=true')
+        if 'offset' in params:
+            raise ValueError('Use offset with appendix=true')
     if name=='tree':
         params=dict(params,pattern=tree_pattern(params['pattern']))
     elif 'reference' in paramspec.values():
@@ -116,7 +144,7 @@ def serve(engine,trust_terms=False):
                 requested=p.get('protocolVersion')
                 result={'protocolVersion':requested if requested in VERSIONS else VERSIONS[0],
                         'capabilities':{'tools':{'listChanged':False}},
-                        'serverInfo':{'name':'lean-research','version':'0.6.0'}}
+                        'serverInfo':{'name':'lean-research','version':'0.7.0'}}
                 ready=True
             elif method=='ping':result={}
             elif not ready:raise ValueError('Initialize first')

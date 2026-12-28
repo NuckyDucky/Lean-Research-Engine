@@ -1,4 +1,4 @@
-# Validation for 0.6.0
+# Validation for 0.7.0
 
 ## Reproduce the small tests
 
@@ -9,6 +9,14 @@ python -B -m unittest discover -s tests
 python -B integration/smoke.py
 python -B integration/recovery_smoke.py
 ```
+
+All 161 offline tests passed on Windows in 10.35 seconds. The tests include concurrent claims, stale pins, hidden paths beyond the local walk, incomplete graphs, review history recovery, hardlink identity and checkout isolation. Run `python -B -m examples.target_demo` for a synthetic two-project review.
+
+The disposable 0.7.0 install and reinstall test preserved existing client configuration and checked all eleven MCP schemas. Recovery verified two snapshots with one hardlink each, including a simulated restart. Recording the first revision took 0.53 seconds, the automatic update took 1.20 seconds and each restore took about 0.02 seconds. These are individual timings on a small fixture.
+
+## Earlier 0.6.0 checks
+
+The following results describe the earlier release. The full catalogue drill and the live Lean application were not repeated for 0.7.0.
 
 All 70 tests passed in the release checkout on Windows. The disposable installer ran twice, retained an existing client entry and listed all 11 MCP schemas. A proof-free recovery drill indexed a second source revision, waited for the background worker, and verified both restored searches and hardlink identities. The test simulated a restart with settings intact. A routine search restarted the monitor without duplicating the snapshot.
 

@@ -2,6 +2,8 @@
 
 Use a trusted private directory outside the project and outside the catalogue. The vault stores source text, paths, receipts and compiled artifacts. Its contents are compressed and **unencrypted**. Keep the whole vault private. For protection against device loss, keep a verified second copy on a different device. The utility sends nothing over the network.
 
+Backups include the name ledger, published module bytes, feedback and task assignment log stored in SQLite. The working `collaboration` directory is excluded. Back up unpublished drafts, paper files, checkouts and original proof projects separately. After restore, use `share link ITEM` to recreate a published source view.
+
 ## First backup
 
 Run from the checkout. The default catalogue is `.data` with `research.db` at its root. Use `--data DIRECTORY` before the action to select another catalogue.

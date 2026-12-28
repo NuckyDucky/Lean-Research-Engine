@@ -14,6 +14,22 @@ def parser():
     p.add_argument('--config',type=Path,help='Trusted local Lean configuration JSON')
     commands=p.add_subparsers(dest='command',required=True)
     commands.add_parser('catalogue',help='Private backup, restore, verification and automation. See catalogue --help')
+    from . import share_cli
+    share_cli.parser(commands)
+    from . import target_queue
+    target_queue.parser(commands)
+    names=commands.add_parser('names',help='Theorem appendix. Use a full name, a leanref, * for collisions or ? for reviews')
+    names.add_argument('ident')
+    names.add_argument('--links',action='store_true',help='Include direct users and matching type shapes across active profiles')
+    names.add_argument('--joint',nargs='+',default=argparse.SUPPRESS,help='Check the selected leanref together with these additional leanrefs')
+    names.add_argument('--limit',type=int,default=10)
+    names.add_argument('--offset',type=int,default=0)
+    log=commands.add_parser('name-record',help='Append a local nomination or owner decision. Never edits Lean files.')
+    log.add_argument('name')
+    log.add_argument('action',choices=('draft','propose','preferred','alias','retired','reopen'))
+    log.add_argument('--ref',default='')
+    for flag in ('actor','reason','expected'):
+        log.add_argument('--'+flag,required=True)
     help_page=commands.add_parser('guide',help='Offline agent guide and tool schemas',description=guide.HELP)
     help_page.add_argument('guide',metavar='topic',nargs='?',default='start',
                            help=', '.join(guide.topics(TOOLS)))
@@ -65,6 +81,34 @@ def main():
         if cmd=='guide' or (cmd=='stats' and 'guide' in args):
             sys.stdout.buffer.write((encode(guide.request(args))+'\n').encode())
             return
+        if cmd in ('targets','target-note','target-log'):
+            from .target_queue import run as run_target
+            result=run_target(db,cmd,args)
+            sys.stdout.buffer.write((encode(result)+'\n').encode())
+            return
+        if cmd=='share':
+            from . import share_cli
+            from contextlib import closing
+            db=db.resolve(strict=True)
+            with closing(Engine(db,readonly=args['operation'] in share_cli.READ_DB)) as cli:
+                result=share_cli.run(cli,db.parent,**args)
+            sys.stdout.buffer.write((encode(result)+'\n').encode())
+            return
+        if cmd=='name-record':
+            import sqlite3
+            from contextlib import closing
+            from .names import decide
+            with closing(sqlite3.connect(db.resolve(strict=True).as_uri()+'?mode=rw',uri=True,timeout=10)) as con:
+                con.row_factory=sqlite3.Row
+                if con.execute('PRAGMA user_version').fetchone()[0]!=1 or not con.execute(
+                        "SELECT 1 FROM sqlite_schema WHERE name='snapshot'").fetchone():
+                    raise ValueError('Expected an existing research catalogue')
+                result=decide(con,**args)
+            sys.stdout.buffer.write((encode(result)+'\n').encode())
+            return
+        if cmd=='names':
+            cmd='history'
+            args['appendix']=True
         cfg=json.loads(path.read_text('utf-8-sig')) if path else {}
         e=Engine(db,readonly=cmd not in ('index','git','extract'),config=cfg,agent=True)
         try:

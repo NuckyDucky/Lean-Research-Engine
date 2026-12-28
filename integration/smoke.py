@@ -78,6 +78,10 @@ def smoke(tmp):
     check(results[1]["protocolVersion"] == version and "tools" in results[1]["capabilities"], results[1])
     names = sorted(t["name"] for t in results[2]["tools"])
     check(sorted(TOOLS) == names, names)
+    api = {t["name"]: t["inputSchema"]["properties"] for t in results[2]["tools"]}
+    check({"targets","verify_focus","peers","focus","links","joint"} <= api["history"].keys(), api["history"])
+    check("claim" not in api["history"] and "share" in api["stats"], "Unexpected assignment API")
+    check({"names","share","targets"} <= set(guide["topics"]), guide)
 
     def payload(i):
         result = results[i]

@@ -10,7 +10,8 @@ from pathlib import Path
 import time
 import zlib
 
-from .store import digest, encode, peak_mib, snapshot
+from .store import checkpoint, digest, encode, peak_mib, snapshot
+from . import decl_reuse
 from .text import CAMEL, WORDS
 
 
@@ -85,7 +86,10 @@ def plan_info(folder):
 
 
 class Loader:
-    def __init__(self, db, folder, label, sources=None, pins=None):
+    # A specialized loader may already have its own content addressing scheme.
+    share_bodies = True
+
+    def __init__(self, db, folder, label, sources=None, pins=None, *, reuse=True, bindings=None):
         self.db, self.folder, self.label = db, Path(folder).resolve(strict=True), label
         self.started = time.perf_counter()
         self.plan = plan_info(self.folder)
@@ -97,7 +101,15 @@ class Loader:
         self.seen = {}
         self.new = self.loaded = self.raw_bytes = self.reused = self.omitted_trees = 0
         self.ingest_s = 0.0
-        self.db.executescript(SCHEMA)
+        self.db.executescript(SCHEMA + decl_reuse.SCHEMA)
+        self.reuse = reuse
+        self.features = decl_reuse.Features(db, self.plan) if reuse else None
+        self.bodies = decl_reuse.BodyIndex(self, bindings)
+        self.reused_rows = self.resumed = 0
+        self.link_stats = {}
+        self.done_info = {r[0]: tuple(r[1:]) for r in db.execute(
+            """SELECT m.module,m.path,o.owner,o.token FROM bulk_module m
+               LEFT JOIN bulk_origin o ON o.body=m.body WHERE m.run=?""", (self.run,))}
         old = db.execute("SELECT origin,meta FROM snapshot WHERE label=?", (label,)).fetchone()
         if old and (old[0] != "environment" or not json.loads(old[1]).get("bulk")):
             raise ValueError("Refusing to replace a non-bulk snapshot")
@@ -105,8 +117,11 @@ class Loader:
             """SELECT m.module,m.count,m.bytes,m.hash,b.digest FROM bulk_module m
                JOIN body b ON b.id=m.body WHERE m.run=?""", (self.run,))}
 
+    def source(self, module):
+        return str(self.sources.get(module, "lean://" + module))
+
     def _address(self, meta, key):
-        return "bulk:" + digest(encode([self.run, meta["module"], meta["imports"], key]).encode())
+        return decl_reuse.address(self.run, meta, key)
 
     def _decode(self, line, body, module):
         # The native exporter emits these keys in order. Keep a valid compact
@@ -138,9 +153,8 @@ class Loader:
         if tree or compact:
             raw = compact or encode(tree).encode()
             shape = digest(raw)
-            packed = zlib.compress(raw, 1)
         else:
-            shape = packed = None
+            shape = raw = None
             self.omitted_trees += 1
         deps = row.get("dependencies") or []
         types = row.get("type_dependencies")
@@ -148,6 +162,16 @@ class Loader:
             from .structural import walk
             types = sorted({n[1] for n in walk(tree) if n[0] == "const"})
             row["type_dependencies"] = types
+        token = cached = None
+        if self.features:
+            token = self.features.token(name, kind, statement, doc, shape, types, deps, row.get("tree_dag"))
+            cached = self.features.find(token, raw is not None)
+        if cached:
+            terms, packed = cached
+            token = None
+        else:
+            terms = (words(name), words(statement), words(doc))
+            packed = zlib.compress(raw, 1) if raw is not None else None
         row["bulk"] = True
         for field in ("source_sha256", "object_sha256"):
             if module in self.plan.get(field, {}):
@@ -162,8 +186,7 @@ class Loader:
             row.pop(key, None)
         return ((body, row.get("line") or 0, kind, name, name.rpartition(".")[2], statement,
                  doc, shape, "loaded", encode(row)),
-                (words(name), words(statement), words(doc)), packed,
-                (" ".join(map(ref, types)), " ".join(map(ref, deps))))
+                terms, packed, (" ".join(map(ref, types)), " ".join(map(ref, deps))), token)
 
     def _insert(self, batch):
         db = self.db
@@ -178,6 +201,9 @@ class Loader:
                        ((i, r[2]) for i, r in enumerate(batch, first)))
         db.executemany("INSERT INTO bulk_refs(rowid,types,deps) VALUES(?,?,?)",
                        ((i, *r[3]) for i, r in enumerate(batch, first)))
+
+        if self.features:
+            self.features.record(first, batch)
 
     def _module(self, meta):
         mod = meta["module"]
@@ -194,15 +220,30 @@ class Loader:
         db = self.db
         if mod in self.seen:
             raise ValueError(f"Duplicate manifest module {mod}")
-        if mod in self.done:
+        if type(meta["count"]) is not int or meta["count"] < 0:
+            raise ValueError(f"Invalid count for {mod}")
+        if mod in self.done or (self.share_bodies and self.reuse):
             with path.open("rb") as fp:
                 checksum = hashlib.file_digest(fp, "sha256").hexdigest()
             key = (meta["count"], meta["bytes"], checksum)
-            if (*key, self._address(meta, key)) != self.done[mod]:
-                raise ValueError(f"Content drift in completed module {mod}. Use a new extraction plan.")
-            self.reused += 1
-            self.seen[mod] = key
-            return
+            prior = None
+            if mod in self.done:
+                path_hint, owner, token = self.done_info.get(mod, (self.source(mod), None, None))
+                expected = decl_reuse.address(owner, meta, key) if owner else self._address(meta, key)
+                if (path_hint != self.source(mod) or (*key, expected) != self.done[mod]
+                        or token is not None and token != self.bodies.token(meta, key)):
+                    raise ValueError(f"Content drift in completed module {mod}. Use a new extraction plan.")
+                self.resumed += int(mod in self.done_info)
+            else:
+                prior = self.bodies.candidate(meta, key)
+                if prior is not None:
+                    db.execute("INSERT INTO bulk_module VALUES(?,?,?,?,?,?,?)",
+                               (self.run, mod, prior, *key, self.source(mod)))
+            if mod in self.done or prior is not None:
+                self.reused += 1
+                self.reused_rows += key[0]
+                self.seen[mod] = key
+                return
         body = db.execute("INSERT INTO body(imports,format) VALUES(?,'bulk')",
                           (encode(meta["imports"]),)).lastrowid
         n, size, sha, batch = 0, 0, hashlib.sha256(), []
@@ -222,9 +263,10 @@ class Loader:
             self._insert(batch)
         key = (n, meta["bytes"], sha.hexdigest())
         db.execute("UPDATE body SET digest=? WHERE id=?", (self._address(meta, key), body))
-        source = self.sources.get(mod, "lean://"+mod)
         db.execute("INSERT INTO bulk_module VALUES(?,?,?,?,?,?,?)",
-                   (self.run, mod, body, *key, str(source)))
+                   (self.run, mod, body, *key, self.source(mod)))
+        if self.share_bodies and self.reuse:
+            self.bodies.remember(body, meta, key)
         self.seen[mod] = key
         self.new += 1
         self.loaded += n
@@ -243,10 +285,14 @@ class Loader:
                 window += meta["bytes"]
                 count += 1
                 if window >= 8*1024**2 or count >= 64:
+                    if self.features and self.db.in_transaction:
+                        self.features.trim()
                     self.db.commit()
                     if callback:
                         callback(self.stats())
                     window, count = 0, 0
+            if self.features and self.db.in_transaction:
+                self.features.trim()
             self.db.commit()
         except BaseException:
             self.db.rollback()
@@ -255,8 +301,16 @@ class Loader:
             self.ingest_s += time.perf_counter() - start
         return len(self.seen) == len(self.modules)
 
+    def reuse_stats(self):
+        hits = self.features.hits if self.features else 0
+        return dict(bodies_reused=self.reused, resumed_modules=self.resumed,
+                    body_declarations=self.reused_rows, feature_hits=hits,
+                    declarations_reused=self.reused_rows + hits, declarations_indexed=self.loaded - hits,
+                    feature_repairs=self.features.invalid if self.features else 0,
+                    feature_skipped=self.features.skipped if self.features else 0, **self.link_stats)
+
     def stats(self):
-        return dict(label=self.label, expected=len(self.modules), modules=len(self.seen),
+        return dict(**self.reuse_stats(), label=self.label, expected=len(self.modules), modules=len(self.seen),
                     reused=self.reused, new=self.new, loaded=self.loaded, bytes=self.raw_bytes,
                     tree_omitted=self.omitted_trees, seconds=round(time.perf_counter()-self.started, 3),
                     ingest_s=round(self.ingest_s, 4),
@@ -284,7 +338,12 @@ class Loader:
             self.db.execute("DELETE FROM file WHERE snap=?", (sid,))
             self.db.executemany("INSERT INTO file VALUES(?,?,?,?)",
                                 ((sid, path, body, module) for module, body, _, _, path in rows))
-            from .link_index import refresh
-            refresh(self.db,sid)
+            from .link_index import refresh, refresh_bulk
+            links = (refresh_bulk if self.reuse else refresh)(self.db, sid)
+            self.link_stats = dict(reused_scopes=links.get("reused_scopes", 0),
+                                   reused_nodes=links.get("reused_nodes", 0))
+            checkpoint(self.db, "index-reuse:" + self.label, dict(revision=version, **self.reuse_stats()))
+            from .name_index import install
+            install(self.db, sid)
             if before_commit is not None:before_commit(self.db,version)
         return dict(self.stats(), complete=True, declarations=count, revision=version)

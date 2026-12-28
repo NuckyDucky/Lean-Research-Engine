@@ -9,6 +9,27 @@ ROOT = 'Demo.first'
 OTHER = 'Demo.second'
 
 PAGES = {
+    'targets': [
+        'Choose a current leanref in names. Run ./research.ps1 targets REF or history with targets=true. Give up to four peers or let matching type shapes suggest comparisons.',
+        'Add focus with exact names to inspect particular intersections. Use verify_focus=true for a full audit per root through imports. Read the witnesses and inspect each pinned supplier. Unknowns and budget limits stay open.',
+        'For one local assignment run targets REF --claim AGENT. Use the returned task and lease with target-note TASK done --actor AGENT --lease NUMBER --reason FINDING. Use release to return it or blocked to defer it. See Targets.md.',
+    ],
+    'share': [
+        'Use stats with share=find and query to search shared Lean modules, declarations and citations. Use share=show with the item ID as query. Read code with include_code=true and code_offset in bytes.',
+        'Start a folder with ./research.ps1 share init PROJECT. Put local papers in papers and editable modules in drafts. Run share publish PROJECT ABSOLUTE_FILE --author ID --title TITLE. See Sharing.md for receipt and pin requirements.',
+        'Use share assign ITEM --actor REVIEWER --task TASK. Inspect every draft before checking. Use immutable links only for reading. Use share checkout for independent edits.',
+        'Use stats with share=inbox and query=ID for feedback and assignments. Local share feedback supports up, down, clear, comment, bad_link, correction and resolved. Share a new item for a corrected version.',
+        'Re-publish the operator-pinned source with --ref from names. Use stats with share=audit and query=ITEM. Only the owner should use share accept after reviewing the exact premises, guards, pin and naming head. Votes never prove a theorem.',
+    ],
+    'names': [
+        'Use history with appendix=true and an exact fully qualified name, or ./research.ps1 names Full.Name. Use * to list current collisions or ? for the review queue.',
+        'Add links=true or --links for direct consumers across active profiles, even if the target has no local declaration. Inspect other_names for matching type shapes. Verify every lead in its own imports.',
+        'For joint export use a current leanref as ident, then joint=[other leanrefs]. Inspect coverage and conflicts before combining groups. A successful preflight does not verify a combined build.',
+        'A dated_name is a catalogue label. Read module, group, revision, statement, dependencies and axioms. A name or date alone says nothing about strength or priority.',
+        'Use a current ref with get, audit or compare. Use chosen:Full.Name only after review. Old refs are historical and require a current selection to run an audit.',
+        'For a collision before writing Lean, use local name-record with action draft and review.head as --expected. Keep the base name. A dated draft_name distinguishes independent attempts.',
+        'Agents may propose an existing ref. Leave preferred, alias, retired and reopen for an explicit owner decision. No command renames Lean sources. See Names.md.',
+    ],
     'backup': [
         'Local CLI only. Use python -m engine catalogue --help. Keep your private vault outside Git and outside the catalogue.',
         'Use catalogue --vault PATH backup for one snapshot or catalogue --vault PATH enable for automatic backups.',
@@ -17,6 +38,8 @@ PAGES = {
         'Keep proof sources, external libraries and matching toolchains separately. A restored index preserves evidence and does not replay proofs.',
     ],
     'start': [
+        'See guide targets for short agent assignments comparing proof dependencies.',
+        'See guide names for the theorem appendix and guide share for collaborative reviews.',
         'Index a Lean directory with python -m engine index ./Example --label local.',
         'Run stats to inspect labels, toolchains, proof profiles and revisions.',
         'Use extract with a trusted configuration to index loaded declarations under a separate label.',
@@ -55,6 +78,9 @@ PAGES = {
     ],
 }
 EXAMPLES = {
+    'targets': [('history',dict(ident=ROOT,label='lean',targets=True,limit=3))],
+    'names': [('history',dict(ident=ROOT,appendix=True,links=True,limit=5))],
+    'share': [('stats',dict(share='find',query='interval',limit=5))],
     'start': [('stats', {}), ('search', dict(query=ROOT, label='local', exact=True))],
     'search': [
         ('search', dict(query=ROOT, label='lean', mode='related')),
