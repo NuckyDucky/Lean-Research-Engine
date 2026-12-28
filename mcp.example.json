@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "lean-research": {
+      "command": "python",
+      "args": ["-B", "-X", "utf8", "/absolute/path/to/checkout/mcp_server.py"]
+    }
+  }
+}

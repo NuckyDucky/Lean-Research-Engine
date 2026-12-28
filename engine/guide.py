@@ -1,0 +1,126 @@
+"""Offline discovery. Examples are data, never executed or interpolated from a request."""
+from copy import deepcopy
+from .store import encode
+
+HELP = 'Pass guide alone. Use start for workflows, tools for the API or a tool name for its schema.'
+HINT = 'stats(guide="start") or ./research.ps1 guide • use a tool name for its schema'
+
+ROOT = 'Demo.first'
+OTHER = 'Demo.second'
+
+PAGES = {
+    'backup': [
+        'Local CLI only. Use python -m engine catalogue --help. Keep your private vault outside Git and outside the catalogue.',
+        'Use catalogue --vault PATH backup for one snapshot or catalogue --vault PATH enable for automatic backups.',
+        'Check catalogue status and catalogue --vault PATH list. Verify with catalogue --vault PATH verify.',
+        'Use catalogue --vault PATH restore NEW_DIRECTORY. Recovery verifies bytes and link identities before publishing the directory.',
+        'Keep proof sources, external libraries and matching toolchains separately. A restored index preserves evidence and does not replay proofs.',
+    ],
+    'start': [
+        'Index a Lean directory with python -m engine index ./Example --label local.',
+        'Run stats to inspect labels, toolchains, proof profiles and revisions.',
+        'Use extract with a trusted configuration to index loaded declarations under a separate label.',
+        'Verify the exact type, assumptions, imported environment and axiom policy before reuse.',
+    ],
+    'search': [
+        'Use exact=true for a full case-sensitive name. Inspect label, rev, status, path and line. A source_hint or line 0 is only a navigation aid.',
+        'Try mode=type, symbol filters and tree on loaded types. A bare name matches a constant, _ matches any subtree and ?x binds a repeated pattern.',
+        'Default rank=linked uses indexed relationships in the import group. With an exact loaded label use related_to to rank text near a seed, or mode=related with the seed name as query to find neighbors. For a baseline omit the seed and use rank=text. Verify paths with audit.',
+        'Use context with a byte budget, then get with compact=true. Read the full type if truncated. pretty=true requests trusted Lean and cannot be combined with compact.',
+        'Check history and equivalents across releases and compare premises and dependencies. Similarity suggests a candidate. An empty result can reflect coverage, ranking or budget.',
+    ],
+    'evidence': [
+        'preview and source give text. A receipt describes a saved run. A loaded declaration belongs to one imported environment.',
+        'kernel_checked describes one closed application. Verify the target, allowed axioms, hypotheses, imports and target trace. Independent replay requires separate evidence.',
+    ],
+    'resolve': [
+        'gap without check suggests premises across snapshots. Verify candidates with get under the intended label. Supply exact names and keep all imports in one group.',
+        'resolve or gap with check=true can start Lean. Reuse existing receipts first. Use a trusted profile and @Full.Name for MCP targets. The CLI example uses the operator-provided lean-config.json.',
+        'Add suppliers for known premises, expand=true for suggestions, rounds=1..4 for depth and decide=true for closed decidable goals.',
+        'Inspect rows[].obligations, resolved, axioms and allowed. For a named target require uses_target=false and membership in graph.checked_applications. Check the application under the intended hypotheses.',
+    ],
+    'audit': [
+        'Use scope=full to follow dependencies within a snapshot. Request names with require or forbid.',
+        'Inspect graph_complete, missing_count, graph_axioms and truncated. Partial extractions can leave unknown paths.',
+        'Set module_prefix to report module_trace with owner counts and a shortest path.',
+        'With suppliers and module_prefix, compare hypothetical cuts on a complete loaded closure. A consumer skeleton leaves the proof open.',
+    ],
+    'links': [
+        'Use mode=related with a qualified seed and a loaded label. Check paths with audit.',
+        'Save the label and revision. Keep libraries isolated between toolchains.',
+    ],
+    'tools': [
+        'Select a tool name for its schema and examples. Required CLI arguments are positional.',
+        'MCP uses tools/call with a name and arguments. Guide requests are offline.',
+    ],
+}
+EXAMPLES = {
+    'start': [('stats', {}), ('search', dict(query=ROOT, label='local', exact=True))],
+    'search': [
+        ('search', dict(query=ROOT, label='lean', mode='related')),
+        ('search', dict(query='a = a', mode='type', limit=3)),
+        ('context', dict(query=ROOT, label='local', budget=800)),
+        ('get', dict(ident=ROOT, label='lean', compact=True)),
+        ('tree', dict(pattern='Eq', label='lean', sub=True)),
+        ('history', dict(ident=ROOT, label='lean', against='local')),
+        ('equivalents', dict(ident=ROOT, label='lean', limit=3)),
+        ('compare', dict(left=ROOT, right=OTHER, label='lean')),
+    ],
+    'resolve': [
+        ('gap', dict(target='@' + ROOT, names=[OTHER])),
+        ('resolve', dict(target='@' + ROOT, names=[OTHER])),
+    ],
+    'audit': [
+        ('audit', dict(ident=ROOT, label='lean', scope='full', forbid=['sorryAx'])),
+        ('audit', dict(ident=ROOT, label='lean', scope='full', module_prefix='Demo', suppliers=[OTHER], consumer=True)),
+    ],
+}
+
+
+def topics(tools):
+    return list(dict.fromkeys([*PAGES, *tools]))
+
+
+def example(name, args, spec):
+    words = ['& ./research.ps1']
+    if name == 'resolve':
+        words.extend(['--config', 'lean-config.json'])
+    words.append(name)
+    schema = spec['inputSchema']
+    for key in schema['required'] + [k for k in args if k not in schema['required']]:
+        if key not in schema['required']:
+            words.append('--' + key.replace('_', '-'))
+        value = args[key]
+        if value is True:
+            continue
+        values = value if schema['properties'][key].get('type') == 'array' else [value]
+        for v in values:
+            text = v if isinstance(v, str) else encode(v)
+            words.append("'" + text.replace("'", "''") + "'")
+    return dict(mcp=dict(name=name, arguments=args), powershell=' '.join(words))
+
+
+def request(params):
+    from .protocol import catalog
+    if set(params) != {'guide'}:
+        raise ValueError('Pass guide alone')
+    tools = {t['name']: t for t in catalog()}
+    topic = params['guide']
+    if not isinstance(topic, str) or topic not in topics(tools):
+        raise ValueError('Choose a guide topic from ' + ', '.join(topics(tools)))
+    page = topic if topic in PAGES else next((group for group, calls in EXAMPLES.items()
+                                             if any(name == topic for name, _ in calls)), 'tools')
+    result = dict(topic=topic, help=HINT, steps=PAGES[page])
+    if topic == 'start':
+        result.update(topics=list(PAGES), tools=list(tools),
+                      examples_note='Illustrative examples. Confirm labels and revisions in stats before reuse.')
+    if topic == 'tools':
+        result['tools'] = [dict(name=name, required=t['inputSchema']['required'], description=t['description'],
+                                optional=[k for k in t['inputSchema']['properties'] if k not in t['inputSchema']['required']])
+                           for name, t in tools.items()]
+    if topic in tools:
+        result['tool'] = tools[topic]
+    if page in EXAMPLES:
+        result['examples'] = [example(name, args, tools[name]) for name, args in EXAMPLES[page]
+                              if page == topic or name == topic]
+    return deepcopy(result)

@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lean-research-engine"
+version = "0.6.0"
+license = {file = "LICENSE"}
+readme = "README.md"
+description = "Local Lean declaration discovery, provenance and checked reuse"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+tokens = ["tiktoken==0.12.0"]
+
+[project.scripts]
+lean-research = "engine.__main__:main"
+
+[tool.setuptools]
+packages = ["engine", "lean"]
+
+[tool.setuptools.package-data]
+lean = ["*.lean"]
