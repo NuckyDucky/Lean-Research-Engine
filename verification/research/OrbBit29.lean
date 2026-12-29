@@ -26,7 +26,8 @@ theorem bit (A B C D : Fin 2 → ℤ) :
     (∑ r, ∑ s, A r * B s * C r * D s) =
       (∑ r, ∑ s, A r * skew B r * C s * skew D s) +
       (∑ s, ∑ r, A r * B s * C s * D r) := by
-  simp [Fin.sum_univ_two,skew] <;> ring
+  simp [Fin.sum_univ_two,skew]
+  ring
 
 variable {I K J L : Type} [Fintype I] [Fintype K] [Fintype J] [Fintype L]
     {w u v : ℕ} {M : ℤ}
@@ -69,10 +70,18 @@ theorem merge (hw : u+v+1 ≤ w)
     · exact bhX
     · exact bhY
   intro a b c g
-  simp only [if_pos (rfl : (0:Fin 2) = 0), if_neg (show (1:Fin 2) ≠ 0 by decide), sx, sy,
-    Fintype.sum_prod_type, Fin.sum_univ_two, ← sum_add_distrib]
-  refine sum_congr rfl fun i _ => sum_congr rfl fun m _ =>
-    sum_congr rfl fun j _ => sum_congr rfl fun l _ => ?_
+  conv_rhs => rw [Fin.sum_univ_two]
+  change _ = X.contract a b c g + Y.contract a b c g
+  rw [sx, sy]
+  simp only [Fintype.sum_prod_type, Fin.sum_univ_two, ← sum_add_distrib]
+  apply sum_congr rfl
+  intro i _
+  apply sum_congr rfl
+  intro m _
+  apply sum_congr rfl
+  intro j _
+  apply sum_congr rfl
+  intro l _
   simpa only [Fin.sum_univ_two] using bit (A a i l) (B b i j) (C c m j) (D g m l)
 
 #print axioms bound
