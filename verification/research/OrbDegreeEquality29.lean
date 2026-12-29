@@ -121,7 +121,7 @@ theorem representative (h : Tight M) {i a : I} {j : J} (hj : j ∈ won M i)
   · exact localEq l hl
   have hl' : l ∉ supp M a := eq ▸ hl
   rw [mem_supp,not_not] at hl hl'
-  rw [hl,hl',zero_mul,mul_zero]
+  simp only [hl, hl', zero_mul]
 
 theorem cross_of_tight (h : Tight M) : Cross M := by
   intro i a j hi ha l

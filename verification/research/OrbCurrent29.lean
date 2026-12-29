@@ -253,7 +253,9 @@ theorem key_injective (w : ℕ) : Function.Injective (key (w := w)) := by
     rw [← second_load a b,← second_load c d,hu,ht]
   unfold A at ha
   unfold B at hb
-  exact Prod.ext (Fin.ext (by omega)) (Fin.ext (by omega))
+  have hac : a.val = c.val := by omega
+  have hbd : b.val = d.val := by omega
+  exact Prod.ext (Fin.ext hac) (Fin.ext hbd)
 
 theorem multiplicity (w j r : ℕ) :
     (Finset.univ.filter (fun p : Grid w => U p.1 p.2 = j ∧ t p.1 p.2 = r)).card ≤ 4 :=

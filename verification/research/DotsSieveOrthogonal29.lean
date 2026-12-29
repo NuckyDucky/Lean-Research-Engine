@@ -1,7 +1,7 @@
 import Mathlib.NumberTheory.ArithmeticFunction.Moebius
 import Mathlib.Data.Nat.Totient
 import Mathlib.Data.Nat.Squarefree
-import Mathlib.Data.Real.Basic
+import Mathlib.Basic.Real.Basic
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Tactic.Ring
 
@@ -53,10 +53,10 @@ theorem upper_row {d : ℕ} (hd : Squarefree d) (i : ℕ) :
         exact he (Nat.eq_of_mul_eq_mul_left hp (by rw [mul_one]; exact h.symm))
       simp [he,hne]
   · have hne : i ≠ d := by intro h; subst i; exact hi dvd_rfl
-    rw [if_neg hne]
+    rw [ite_eq_right hne]
     apply sum_eq_zero
     intro r hr
-    exact if_neg (fun hir => hi (hir.trans (Nat.dvd_of_mem_divisors hr)))
+    exact ite_eq_right (fun hir => hi (hir.trans (Nat.dvd_of_mem_divisors hr)))
 
 theorem gcd_row {d : ℕ} (hd : Squarefree d) (s : ℕ) :
     (∑ r ∈ d.divisors, (μ r : ℝ) * (Nat.gcd r s : ℝ)) =
@@ -116,7 +116,7 @@ theorem orthogonal {d e : ℕ} (hd : Squarefree d) (he : Squarefree e) :
       by_cases h : d = e
       · subst e
         have hμ : (μ d : ℝ)^2 = 1 := by exact_mod_cast moebius_sq_eq_one_of_squarefree hd
-        simp only [if_pos (rfl : d = d)]
+        simp only [ite_true]
         rw [← mul_assoc,← pow_two,hμ,one_mul]
       · simp [h]
 

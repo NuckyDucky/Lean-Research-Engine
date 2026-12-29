@@ -66,7 +66,8 @@ theorem scalar_sharp (a s : ℕ) (ha : 1 ≤ a) (x : ℤ) (hx : |x| ≤ (2 : ℤ
     unfold m
     omega
   have cap : s ≤ s/d + m*(d-1) := by
-    have e : m*d = m*(d-1)+m := by rw [← Nat.mul_succ, Nat.sub_add_cancel hp]
+    have e : m*d = m*(d-1)+m := by
+      rw [← Nat.mul_succ, show (d-1).succ = d by omega]
     omega
   have lead : (2 : ℕ)^m ≤ 2 * 2^(s/d) := by rw [hm,pow_succ']
   have step : 2 + (2*d-2) ≤ (2 : ℕ)^(a+1) := by
@@ -84,7 +85,8 @@ theorem scalar_sharp (a s : ℕ) (ha : 1 ≤ a) (x : ℤ) (hx : |x| ≤ (2 : ℤ
   have bound (z : ℤ) (hz : |z| ≤ 2*(d:ℤ)-2) :
       |P.eval z| ≤ (2:ℤ)^(s/d+(a+1)*(d-1)) := by
     have h := hb z (by omega)
-    simpa only [Nat.cast_pow,Nat.cast_ofNat,pow_add,pow_mul] using h
+    rw [pow_add, pow_mul]
+    simpa only [Nat.cast_pow, Nat.cast_ofNat] using h
   rw [hn] at he
   rcases le_total 0 x with h | h
   · exact ⟨P, he.trans (abs_of_nonneg h), hdeg, bound⟩

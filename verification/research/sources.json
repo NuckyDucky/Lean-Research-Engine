@@ -42,7 +42,7 @@
     },
     "OrbDigitMin29": {
       "queries": 5,
-      "sha256": "c8d82837a4eefaf33e17346f766decacc10a3d0b983c07b772422c180be1b6a9",
+      "sha256": "5ef6b3f800c948e9228e5b5a89b722ebdce28f0c203c856305a608134f2c49ac",
       "upstream": false
     },
     "OrbDigitPolynomial29": {
@@ -52,7 +52,7 @@
     },
     "OrbDigitSharp29": {
       "queries": 2,
-      "sha256": "b00acb02d766e7edd1962d76b72e317bef4cdda8dc2e6214ba53e7b12ed681d4",
+      "sha256": "104db06a28822eae866adaeade08026409bc96bd415d7c62b3c8a8339593ba21",
       "upstream": false
     },
     "OrbDigitUnified29": {
@@ -62,7 +62,7 @@
     },
     "OrbDigitWide29": {
       "queries": 3,
-      "sha256": "bbf4e4b0886f80f9450231778f636fd0e2b0881ae433ef066a6df531c63441eb",
+      "sha256": "1ddb4e6674e1a643476897b333c26e18d93d5b30758bdbe7d65217cc691d2b52",
       "upstream": false
     }
   },
@@ -119,7 +119,7 @@
     },
     "OrbBit29": {
       "queries": 3,
-      "sha256": "4f173aa9d2fc3a5348445b2ff1b8f40d0bd3734fe5ead1169d8d6774b9eaa373",
+      "sha256": "e28ef9e06d1fb37468cef73beb19e2be73511d53bd14301dc02bc853af619bdf",
       "upstream": false
     },
     "OrbFaces29": {
@@ -221,7 +221,7 @@
   "rank": {
     "OrbCurrent29": {
       "queries": 31,
-      "sha256": "2cb6abf5ddb45ed8eb3ffd5bd306e06729b493b96c1ed27d1083936e46b9451d",
+      "sha256": "e4a2e62047f65c7dc2d731169841a4061cf4964367e3e02d50f1fe1a985b1cc5",
       "upstream": false
     },
     "OrbCurrentMultiplicity29": {
@@ -241,7 +241,7 @@
     },
     "OrbDegreeEquality29": {
       "queries": 8,
-      "sha256": "43794fae9a6dcbe884cf9c42cf1f1246d9dd001785bb21ba25d3788a1da02552",
+      "sha256": "93dd1115b626b34b72155108d03c85697bc91e1a5cea99e4ded507ffea73aa3f",
       "upstream": false
     },
     "OrbOddSlack29": {
@@ -263,7 +263,7 @@
     },
     "DotsCubeScale29": {
       "queries": 4,
-      "sha256": "a79ac6418f1519451b481519164dd47323f1e7965ecc96fedeb4cff284dcc341",
+      "sha256": "9903972d516de0c3a172c1c8d87b06545b16031e85b4588d7e3c7c0ffbb80844",
       "upstream": false
     },
     "DotsGapRatio29": {
@@ -313,7 +313,7 @@
     },
     "DotsSieveOrthogonal29": {
       "queries": 4,
-      "sha256": "d5ee1dedaee9065cb5e8838c704fb167c1fefa4288da48f18501711d4c718933",
+      "sha256": "8172046fcd9445356d2e0491d99b6e7947a24224c4f55146c0bb0a0c723d7b9b",
       "upstream": false
     },
     "DotsSieveSignal29": {

@@ -24,7 +24,8 @@ theorem log_bound {r : ℝ} (hr : 1 ≤ r) :
   have hp : 0 < r := by linarith
   have h := Real.log_le_log (by positivity : 0 < 4*(r+1)^3) (ratio hr)
   rw [show 8*(4*r^3) = (2:ℝ)^5*r^3 by ring,
-    Real.log_mul (by norm_num) (by positivity), Real.log_pow, Real.log_pow] at h
+    Real.log_mul (by norm_num : (2:ℝ)^5 ≠ 0) (by positivity : r^3 ≠ 0),
+    Real.log_pow 2 5, Real.log_pow r 3] at h
   have hs := Real.log_le_sub_one_of_pos (Real.sqrt_pos.2 hp)
   rw [Real.log_sqrt hp.le] at hs
   push_cast at h

@@ -1,4 +1,5 @@
 import OrbSix29
+import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Tactic.Ring
 
 /-! Coordinate form of the signed identity in PrimeOrb.Triangle.Unit.
@@ -63,11 +64,12 @@ theorem merge (hw : u+v+1 ≤ w)
     (fun _ _ _ => hc _ _ _ _) (fun _ _ _ => hd _ _ _ _)⟩
   refine ⟨fun k => if k = 0 then X else Y,?_,?_⟩
   · intro k
+    change Height (if k = 0 then X else Y) M
     split
     · exact bhX
     · exact bhY
   intro a b c g
-  simp only [ite_true,show (1:Fin 2) ≠ 0 by decide, ite_false, sx, sy,
+  simp only [if_pos (rfl : (0:Fin 2) = 0), if_neg (show (1:Fin 2) ≠ 0 by decide), sx, sy,
     Fintype.sum_prod_type, Fin.sum_univ_two, ← sum_add_distrib]
   refine sum_congr rfl fun i _ => sum_congr rfl fun m _ =>
     sum_congr rfl fun j _ => sum_congr rfl fun l _ => ?_

@@ -41,7 +41,8 @@ theorem attain {H Q : ℤ} (hH : 2 ≤ H) (hQ : 1 ≤ Q) :
   refine ⟨C Q * X + C (1-H), ?_, ?_, ?_⟩
   · apply natDegree_add_le_of_degree_le
     · exact natDegree_mul_le.trans (by simp)
-    · simp
+    · rw [natDegree_C]
+      decide
   · rw [eval_add,eval_mul,eval_C,eval_X,eval_C]
     ring
   intro z hz

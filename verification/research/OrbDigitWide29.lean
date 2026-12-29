@@ -64,7 +64,8 @@ theorem scalar_wide (a s : ℕ) (ha : 3 ≤ a) (x : ℤ) (hx : |x| ≤ (2 : ℤ)
     unfold m
     omega
   have cap : s ≤ s/d + m*(d-1) := by
-    have e : m*d = m*(d-1)+m := by rw [← Nat.mul_succ, Nat.sub_add_cancel hp]
+    have e : m*d = m*(d-1)+m := by
+      rw [← Nat.mul_succ, show (d-1).succ = d by omega]
     omega
   have lead : (2 : ℕ)^m ≤ 2 * 2^(s/d) := by rw [hm,pow_succ']
   let n := |x|.toNat
@@ -88,7 +89,7 @@ theorem scalar_wide (a s : ℕ) (ha : 3 ≤ a) (x : ℤ) (hx : |x| ≤ (2 : ℤ)
     rw [hR,Nat.cast_pow,Nat.cast_ofNat,← pow_mul,← pow_add] at h
     have hpos : 1 ≤ s/d+(a+1)*(d-1) := by
       have : 0 < (a+1)*(d-1) := Nat.mul_pos (by omega) (by omega)
-      omega
+      exact Nat.le_trans this (Nat.le_add_left _ _)
     apply (mul_lt_mul_iff_right₀ (by decide : (0:ℤ) < 2)).mp
     rw [← pow_succ', Nat.sub_add_cancel hpos]
     exact h
