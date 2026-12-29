@@ -1,0 +1,330 @@
+{
+  "digits": {
+    "OrbDickson29": {
+      "queries": 2,
+      "sha256": "90ad3d194b8fbb79f46d91519993567967833e558bfac0ba7642d174c2920967",
+      "upstream": false
+    },
+    "OrbDicksonGrowth29": {
+      "queries": 3,
+      "sha256": "6edb0910a0a70d2539f84750b8a738d2b700231f4018d611ddf79bc835c9d188",
+      "upstream": false
+    },
+    "OrbDicksonLift29": {
+      "queries": 4,
+      "sha256": "00925692c0b1de201d8cad311c3b00005ee3a18c9abff9e1abf599151e8b4367",
+      "upstream": false
+    },
+    "OrbDigitCentered29": {
+      "queries": 1,
+      "sha256": "5c0950810f102d1466a369cb38784c52ae649bf993d7d52d55305f14e029cec6",
+      "upstream": false
+    },
+    "OrbDigitEven29": {
+      "queries": 2,
+      "sha256": "603f5ebd7509ea74f2596ea7bb8a954a7ff49c7fb607c6137b6fcea67b1687ea",
+      "upstream": false
+    },
+    "OrbDigitFour29": {
+      "queries": 2,
+      "sha256": "7e53c0fdc875aa59569b467f195ce84845e84b03b647622d2f94a84e31190c90",
+      "upstream": false
+    },
+    "OrbDigitGrowth29": {
+      "queries": 3,
+      "sha256": "a1159ce6163e867a750e3e895e7e9a1f7656b4018c0c8ec0e321b6e5021d93c0",
+      "upstream": false
+    },
+    "OrbDigitLimit29": {
+      "queries": 2,
+      "sha256": "97c5a1e152197588f3e50d01df6287e7243e3f2c35f64e6c939fa07f929cfc94",
+      "upstream": false
+    },
+    "OrbDigitMin29": {
+      "queries": 5,
+      "sha256": "c8d82837a4eefaf33e17346f766decacc10a3d0b983c07b772422c180be1b6a9",
+      "upstream": false
+    },
+    "OrbDigitPolynomial29": {
+      "queries": 6,
+      "sha256": "1c38f0ee9ebe2c7ffc8ec1700519687ee2bf0043b4f88b28e0f9831ebe378930",
+      "upstream": false
+    },
+    "OrbDigitSharp29": {
+      "queries": 2,
+      "sha256": "b00acb02d766e7edd1962d76b72e317bef4cdda8dc2e6214ba53e7b12ed681d4",
+      "upstream": false
+    },
+    "OrbDigitUnified29": {
+      "queries": 1,
+      "sha256": "6bab3fc34c8511850465e59a239064b686ab5688dbd510afd9ed35ac57fd9ae4",
+      "upstream": false
+    },
+    "OrbDigitWide29": {
+      "queries": 3,
+      "sha256": "bbf4e4b0886f80f9450231778f636fd0e2b0881ae433ef066a6df531c63441eb",
+      "upstream": false
+    }
+  },
+  "merge": {
+    "OAI.NumberTheory.Transcendence.Tensor.Diagonal.Disk": {
+      "queries": 0,
+      "sha256": "6fc29a23a247c50125f0fb689a21b300f26c5b4ae6799448494755d949c15526",
+      "upstream": true
+    },
+    "OAI.NumberTheory.Transcendence.Tensor.Diagonal.DiskBasic": {
+      "queries": 0,
+      "sha256": "b98a6ca7733fc960da0bbfa9c7619f666675a672387103875aa5f85f5679e689",
+      "upstream": true
+    },
+    "OAI.NumberTheory.Transcendence.Tensor.Diagonal.Map": {
+      "queries": 0,
+      "sha256": "97fd19250e110773118bc7bf91fcdc08502019131b95514bd7b706a7d0f17b0f",
+      "upstream": true
+    },
+    "OAI.NumberTheory.Transcendence.Tensor.Diagonal.PatchCrossing": {
+      "queries": 0,
+      "sha256": "2b1ee70105a507d86e6620fe2cc5563f33674f4cdb7c6ac7004daf8153d1abe6",
+      "upstream": true
+    },
+    "OAI.NumberTheory.Transcendence.Tensor.Diagonal.PatchCut": {
+      "queries": 0,
+      "sha256": "8a8cb1ed102685adaf70727d5812e1c02ac80742605afe77837fd56b60d4e172",
+      "upstream": true
+    },
+    "OAI.NumberTheory.Transcendence.Tensor.Diagonal.PatchDecoder": {
+      "queries": 0,
+      "sha256": "d80ee0b2e2e661800d27ba31b0a746c779d213fdfb1293b2cf2e279e28984f59",
+      "upstream": true
+    },
+    "OAI.NumberTheory.Transcendence.Tensor.Diagonal.PatchLocal": {
+      "queries": 0,
+      "sha256": "f176db0956ec1e50868eb49bc0cfdbaad25fefe913c24905542bc01429b65d39",
+      "upstream": true
+    },
+    "OAI.NumberTheory.Transcendence.Tensor.Diagonal.PatchNetwork": {
+      "queries": 0,
+      "sha256": "d22afd79293906ea5c9b2f3b186f4fd86a71b106abfb21fc4b08e251b09ff7e1",
+      "upstream": true
+    },
+    "OAI.NumberTheory.Transcendence.Tensor.Diagonal.PatchPolygon": {
+      "queries": 0,
+      "sha256": "b9b85a696bbcb0583b6f0dc5e6d6810925002428dfa3239be2d53aed3a5d3f75",
+      "upstream": true
+    },
+    "OAI.NumberTheory.Transcendence.Tensor.Diagonal.PatchSpec": {
+      "queries": 0,
+      "sha256": "1ae948317c37486f9ed7a291ba5a31674f7e1d1d5d83332132419e1505b13558",
+      "upstream": true
+    },
+    "OrbBit29": {
+      "queries": 3,
+      "sha256": "4f173aa9d2fc3a5348445b2ff1b8f40d0bd3734fe5ead1169d8d6774b9eaa373",
+      "upstream": false
+    },
+    "OrbFaces29": {
+      "queries": 3,
+      "sha256": "77b8a00b57ff62feb0967e2bddec244d0dd158be715cf926248c21eef1fd3feb",
+      "upstream": false
+    },
+    "OrbFold29": {
+      "queries": 1,
+      "sha256": "961b976668e6478108e8afab26fdaae393d00069b7a8a4e53388f4c05887c76b",
+      "upstream": false
+    },
+    "OrbFourTerms29": {
+      "queries": 3,
+      "sha256": "c47958e1d41a47b3aa0250732c20185175d4dfe64c9dc257085dc706afcb1103",
+      "upstream": false
+    },
+    "OrbGeneralFactors29": {
+      "queries": 2,
+      "sha256": "3b49d083015a15c6e7282faea0bef566836bba4311ece2fba64a5656c969fc16",
+      "upstream": false
+    },
+    "OrbLocal29": {
+      "queries": 4,
+      "sha256": "f4df8b4eeb0b3fadebc9fd367a4d15224f8e8377c5c794b1812231047f13f356",
+      "upstream": false
+    },
+    "OrbLoops29": {
+      "queries": 6,
+      "sha256": "a8524c1b74135607930b68cd3f1970a3a8d4d84eacd5fa8add2fdd28886ee686",
+      "upstream": false
+    },
+    "OrbMerge29": {
+      "queries": 5,
+      "sha256": "b28a1699154aac958508b6d638d8bbf86c406463d1370c7cf35d16cb8a820e19",
+      "upstream": false
+    },
+    "OrbMergeWidth29": {
+      "queries": 2,
+      "sha256": "12977a054fc71133df8f5a982ede4e8d1435926550bf60dfb3dd6ca41cc1dd98",
+      "upstream": false
+    },
+    "OrbPadding29": {
+      "queries": 4,
+      "sha256": "9c78938409abfdd694e959316fdffdce83035e7a34a23e21f2ffb1e8a121974b",
+      "upstream": false
+    },
+    "OrbPolygonTerms29": {
+      "queries": 2,
+      "sha256": "48e608d209ebb39c97cf33c0f6b41edb86f3afa3c6c1ef2f4649496312e64346",
+      "upstream": false
+    },
+    "OrbPorts29": {
+      "queries": 5,
+      "sha256": "44e2a18e44f97d4928b97c533f5570c3417df229d1134207889a5fd486276853",
+      "upstream": false
+    },
+    "OrbRouting29": {
+      "queries": 6,
+      "sha256": "fd907f1134fae143cad893c8765574e401eed9bc3f3a80fdffb3dd4ce0ca7261",
+      "upstream": false
+    },
+    "OrbSharper29": {
+      "queries": 2,
+      "sha256": "ff5c7791188690544c1f3f257bacda26b72006bdb994ca8f5dba6072bb7536f3",
+      "upstream": false
+    },
+    "OrbSix29": {
+      "queries": 4,
+      "sha256": "8d9409adae6fa4858a0c2b4cb7be19f1d1de62e3ffbdd832284c2ab1117518e9",
+      "upstream": false
+    },
+    "OrbSixTurn29": {
+      "queries": 6,
+      "sha256": "7bcf301c5f01bb3b828f9b33423e1a37ce18f647966426c53572b07bca459b3a",
+      "upstream": false
+    },
+    "OrbTrace29": {
+      "queries": 5,
+      "sha256": "da2365bbe39009046a5fc26cec3bb68a10258682f73c9389b5ea30ec4e67977b",
+      "upstream": false
+    },
+    "OrbTwoRoutes29": {
+      "queries": 2,
+      "sha256": "be620da3f1cf9a01ce2ffa00a54166093c8f916b4198800f70c8d9d6ed848b1f",
+      "upstream": false
+    },
+    "OrbWeb29": {
+      "queries": 8,
+      "sha256": "c80c7b4c70898af85722a64aef663b27ee1532849aeed15d37cec7b95a3a83a6",
+      "upstream": false
+    },
+    "OrbWebNonloop29": {
+      "queries": 6,
+      "sha256": "1e2e5b580c57ddb16a94453424ce455b47c2885837b5f12e3483d6f905618c1d",
+      "upstream": false
+    }
+  },
+  "rank": {
+    "OrbCurrent29": {
+      "queries": 31,
+      "sha256": "2cb6abf5ddb45ed8eb3ffd5bd306e06729b493b96c1ed27d1083936e46b9451d",
+      "upstream": false
+    },
+    "OrbCurrentMultiplicity29": {
+      "queries": 15,
+      "sha256": "87c085e1c4608e3ae15fbe5179775151eb18f680847b3437f3dc50750e1b61b3",
+      "upstream": false
+    },
+    "OrbDegree29": {
+      "queries": 1,
+      "sha256": "d022a870f57f30027f593b751735684579702a35c1a86e27062be3c6be81a208",
+      "upstream": false
+    },
+    "OrbDegreeAPI29": {
+      "queries": 6,
+      "sha256": "5ebdc923d279e3793f58e9696a7ce5c6997322089e4ee54fe10fa561cb823297",
+      "upstream": false
+    },
+    "OrbDegreeEquality29": {
+      "queries": 8,
+      "sha256": "43794fae9a6dcbe884cf9c42cf1f1246d9dd001785bb21ba25d3788a1da02552",
+      "upstream": false
+    },
+    "OrbOddSlack29": {
+      "queries": 6,
+      "sha256": "9837cc2ba0ed3f2dafaaf32a42ace034a6fa276ac24cb27c20b2bb53dcaabedd",
+      "upstream": false
+    },
+    "OrbWinner29": {
+      "queries": 7,
+      "sha256": "804800acf12659a716c40472981c5d8746029219d1c412bcae151e09e2519922",
+      "upstream": false
+    }
+  },
+  "sieve": {
+    "DotsChordRatio29": {
+      "queries": 2,
+      "sha256": "7f4b54e66640472e227a73ab790c1ce13c21f34d4ed2d1031707ffa8a617bac4",
+      "upstream": false
+    },
+    "DotsCubeScale29": {
+      "queries": 4,
+      "sha256": "a79ac6418f1519451b481519164dd47323f1e7965ecc96fedeb4cff284dcc341",
+      "upstream": false
+    },
+    "DotsGapRatio29": {
+      "queries": 2,
+      "sha256": "b3c549884391aac14d27863d1f8ce9fb6b3c0420d03d662c49a544b0541d9abc",
+      "upstream": false
+    },
+    "DotsMidpoint29": {
+      "queries": 5,
+      "sha256": "6e5a67b1f1b12719765aeb56e463fc7d8368eeb8eae14b1ec254000fc9c4eb7a",
+      "upstream": false
+    },
+    "DotsQuarticScale29": {
+      "queries": 4,
+      "sha256": "3701cb2d06a4a9c28f8bd4e2e539da322d23ea0308358bae60d7e85b958ab7e2",
+      "upstream": false
+    },
+    "DotsSieveBridge29": {
+      "queries": 3,
+      "sha256": "d8bc8a18ed6a79f2c03d9b2ea8c35eb5ec1465883f431f478c7ec12a344ed268",
+      "upstream": false
+    },
+    "DotsSieveBudget29": {
+      "queries": 2,
+      "sha256": "fe5279a4606288e4d58a66fa9956dbef928fc0509f8151f00004d8c2e2a4bb9a",
+      "upstream": false
+    },
+    "DotsSieveCorrelation29": {
+      "queries": 2,
+      "sha256": "9a9a10526980c297d65fc098293a7c3253e94870d3032ca8b859b220b8b11807",
+      "upstream": false
+    },
+    "DotsSieveCost29": {
+      "queries": 5,
+      "sha256": "2e8cb1a7bb265076d2ee1f0347b1ca48dcbda5da62b74517a48da5637fceea25",
+      "upstream": false
+    },
+    "DotsSieveFinish29": {
+      "queries": 3,
+      "sha256": "e5d53d16c1e481287057010ca0dcf673be56ddba3b9da350666b3bc80840119a",
+      "upstream": false
+    },
+    "DotsSieveInterval29": {
+      "queries": 4,
+      "sha256": "27ad56a092f073b6c1e8796af53c4271770c3733123c5a22d2a993f9e637446b",
+      "upstream": false
+    },
+    "DotsSieveOrthogonal29": {
+      "queries": 4,
+      "sha256": "d5ee1dedaee9065cb5e8838c704fb167c1fefa4288da48f18501711d4c718933",
+      "upstream": false
+    },
+    "DotsSieveSignal29": {
+      "queries": 4,
+      "sha256": "19ef7b555f527c8047fa5df5af900d99348861569ecd58361244ad1b844cfebb",
+      "upstream": false
+    },
+    "DotsSquarefree29": {
+      "queries": 5,
+      "sha256": "56dbafcae3bab24bdda15a0ceef349c7bcff76346da59ce0d7c98a1c31859441",
+      "upstream": false
+    }
+  }
+}

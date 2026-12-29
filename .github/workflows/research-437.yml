@@ -1,0 +1,70 @@
+name: Research proofs on Lean 4.37
+on:
+  push:
+    branches: [ci/lean-437-research-29]
+    paths:
+      - 'verification/research/**'
+      - '.github/workflows/research-437.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        batch: [rank, digits, sieve, merge]
+    defaults:
+      run:
+        working-directory: verification/research
+        shell: bash
+    env:
+      LEAN_NUM_THREADS: '2'
+      MATHLIB_NO_CACHE_ON_UPDATE: '1'
+      MATHLIB_CACHE_GET_URL: https://cache.mathlib.org/mathlib4
+      BATCH: ${{ matrix.batch }}
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          persist-credentials: false
+          sparse-checkout: verification/research
+      - name: Read pinned polygon dependencies
+        if: matrix.batch == 'merge'
+        uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          persist-credentials: false
+          repository: openai/math
+          ref: 0a7d702ba75db81ba09de7600adeefcd637588c1
+          path: inputs/upstream
+          sparse-checkout: lean/OAI/NumberTheory/Transcendence/Tensor/Diagonal
+      - name: Verify inputs and import order
+        run: python3 -I -B Replay.py "$BATCH" --plan --upstream "$GITHUB_WORKSPACE/inputs/upstream/lean"
+      - name: Install pinned elan
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --retry 3 -o elan.tar.gz https://github.com/leanprover/elan/releases/download/v4.3.0/elan-x86_64-unknown-linux-gnu.tar.gz
+          echo '0c71472fa3ac34871dc1e2539993cca222d7656b42a1469f8f8c97c22f9adab2  elan.tar.gz' | sha256sum --check
+          tar -xzf elan.tar.gz elan-init
+          ./elan-init -y --no-modify-path --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Compile fresh sources and check axiom reports
+        run: |
+          set -euo pipefail
+          ulimit -Sn "$(ulimit -Hn)"
+          ulimit -s 65536
+          export ELAN_TOOLCHAIN="$(tr -d '\r\n' < lean-toolchain)"
+          elan toolchain install "$ELAN_TOOLCHAIN"
+          python3 -I -B -u Replay.py "$BATCH" --upstream "$GITHUB_WORKSPACE/inputs/upstream/lean" --out "$RUNNER_TEMP/checked"
+      - name: Save diagnostics and hashes
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: replay-${{ matrix.batch }}
+          path: ${{ runner.temp }}/checked/reports/
+          if-no-files-found: warn
+          retention-days: 7
